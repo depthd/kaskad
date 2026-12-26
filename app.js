@@ -1,3 +1,4 @@
+import {enablePreview,stopPreview} from './preview.js?v=look1'
 import {faces,labels,picker} from './emotes.js?v=smiles1'
 import {symbol,arenaInfo,arenaSwitch,legend,names,hints} from './arena.js?v=rift1'
 import {feature,N,area,team,power,newGame,score,play,botMove} from './game.js?v=rift1'
@@ -89,6 +90,7 @@ function help(){
   popup(`<h2>Как играть</h2>
   <div class="row rule"><img src="${avatar(0)}" alt=""><p><b>Ходи по своим.</b> Нажми на свою фишку, чтобы добавить одну точку. У стартовой фишки уже три.</p></div>
   <div class="row rule"><img src="${avatar(1)}" alt=""><p><b>Устрой каскад.</b> На четвёртой точке фишка взорвётся. Она добавит по точке соседям сверху, снизу, слева и справа и перекрасит их в твой цвет.</p></div>
+  <p><b>Прогноз хода.</b> Наведи мышь на свою фишку или удерживай её пальцем. Цифры показывают волны взрывов, полупрозрачные фишки — результат. Чтобы сделать ход, нажми один раз.</p>
   ${btn('combo','Как сделать комбо?','primary')}
   <div class="row rule"><img src="${avatar(2)}" alt=""><p><b>Захвати поле.</b> Соседи тоже могут взорваться. Заряды за краем поля пропадают. Побеждает тот, у кого остались фишки, когда у остальных их нет.</p></div>
   ${state?.game?.arena==='classic'?'':arenaInfo()}
@@ -190,6 +192,7 @@ function sendMood(kind){
   if(showMood(who,kind))wire?.send({type:role==='guest'?'emote':'reaction',id,kind,round:state.round})
 }
 function screen(html,back=quit){
+  stopPreview()
   menu.hidden=!state
   if(!state)openMoods(false)
   document.body.className=back?'':'home'
@@ -456,6 +459,7 @@ function render(){
   screen(`<div class="game">
     <div class="field ${state.game.arena==='rift'?'rift':''}" id="field" aria-label="Игровое поле">${Array.from({length:area},(_,i)=>'<button data-tile="'+i+'" class="tile"></button>').join('')}</div>
     <section class="side"></section></div>`)
+  enablePreview($('#field'),()=>!busy&&!pending&&state?.game&&myTurn()?state.game:null)
   $('#field').onclick=e=>{
     const tile=e.target.closest('.tile')
     if(!tile||busy||pending||state.game.winner!==-1)return
@@ -478,6 +482,7 @@ function myTurn(){
   return !p.bot&&(role==='local'||p.id===id)
 }
 function sidebar(){
+  stopPreview()
   const {game,players}=state
   const {turn,move,winner}=game
   const counts=score(game),done=winner>=0,who=done?winner:turn,p=players[who]
@@ -487,7 +492,7 @@ function sidebar(){
     '<b class="count">'+counts[i]+'</b>',who===i?'on':!counts[i]?'out':'')).join('')
   $('.side').innerHTML=`
     <div class="status" style="--color:${colors[who]}"><h3 class="truncate">${title}</h3>
-    <p>${done?esc(p.name)+' · Ходов '+move:'Ход '+(move+1)+(myTurn()&&!busy?' · Нажми на свою фишку':'')}</p></div>
+    <p>${done?esc(p.name)+' · Ходов '+move:'Ход '+(move+1)+(myTurn()&&!busy&&!pending?(matchMedia('(hover: hover)').matches?' · Наведи для прогноза':' · Удержи для прогноза'):'')}</p></div>
     <div class="stack">${rows}</div>
     ${done?isHost()?btn('again','Ещё раз','primary')+(local?'':'<button class="link" id="room">В комнату</button>'):'<p class="center">Ждём решения ведущего</p>':''}
     ${!done&&game.arena==='rift'?legend():''}
@@ -507,7 +512,7 @@ function draw(tiles,hits=[],bursts=[],owner=-1,snapshot=state.game,effects=[]){
     el.className='tile '+kind+(v?' owned':'')+(v&&active&&t===turn?' usable':'')+(k===3?' hot':'')+(hits.includes(i)?' recent':'')
     el.style.setProperty('--color',colors[bursts.includes(i)?owner:t])
     el.setAttribute('aria-label',(v?state.players[t].name+', заряд '+k:kind?'':'Пустая клетка')+(kind?' '+names[kind]:''))
-    el.title=kind?hints[kind]:''
+    el.title=kind&&!v?hints[kind]:''
     el.tabIndex=v&&t===turn?0:-1
     const pic=v?'<img alt="" draggable="false" src="'+avatar(t)+'"><span class="pips">'+'<i></i>'.repeat(k)+'</span>':kind?symbol(kind):''
     if(el.dataset.tileValue!==String(v)||el.dataset.kind!==kind||el.querySelector('.shard,.pickup')){
@@ -539,6 +544,7 @@ function makeMove(index){
   animate(r.frames,turn)
 }
 async function animate(frames,owner){
+  stopPreview()
   const token=++anim
   busy=true
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
