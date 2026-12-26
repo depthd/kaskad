@@ -1,4 +1,5 @@
-import {N,area,team,power,newGame,score,play,botMove} from './game.js'
+import {symbol,arenaInfo,arenaSwitch,legend,names,hints} from './arena.js?v=rift1'
+import {feature,N,area,team,power,newGame,score,play,botMove} from './game.js?v=rift1'
 import {randomId,roomChannel} from './relay.js'
 import {avatar,colors,logo,scenery,island} from './art.js'
 
@@ -21,21 +22,37 @@ const btn=(id,text,kind='')=>'<button class="btn '+kind+'" id="'+id+'">'+text+'<
 const set=(q,fn)=>{const el=$(q);if(el)el.onclick=fn}
 const delay=ms=>new Promise(r=>setTimeout(r,ms))
 let toastTimer
-function toast(text){
+function toast(text,duration=2900){
   $('#toast').textContent=text
   clearTimeout(toastTimer)
-  toastTimer=setTimeout(()=>$('#toast').textContent='',2900)
+  toastTimer=setTimeout(()=>$('#toast').textContent='',duration)
 }
 function popup(html){
   modal.innerHTML=html
   if(!modal.open)modal.showModal()
   set('#close',()=>modal.close())
 }
+function aboutArena(){
+  popup('<h2>Разлом</h2>'+arenaInfo()+'<p>В «Классике» обычное поле без лавы, порталов и бонусов.</p>'+btn('close','Понятно','primary'))
+}
+let arena='rift'
+function bindArena(){
+  set('#info',aboutArena)
+  document.querySelectorAll('[data-arena]').forEach(b=>b.onclick=()=>{
+    arena=b.dataset.arena
+    if(state&&role==='host'){
+      state.arena=arena
+      publish()
+    }
+    document.querySelectorAll('[data-arena]').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.arena===arena)))
+  })
+}
 function help(){
   popup(`<h2>Как играть</h2>
   <div class="row rule"><img src="${avatar(0)}" alt=""><p><b>Ходи по своим.</b> Нажми на свою фишку, чтобы добавить одну точку. У стартовой фишки уже три.</p></div>
   <div class="row rule"><img src="${avatar(1)}" alt=""><p><b>Устрой каскад.</b> На четвёртой точке фишка взорвётся. Она добавит по точке соседям сверху, снизу, слева и справа и перекрасит их в твой цвет.</p></div>
   <div class="row rule"><img src="${avatar(2)}" alt=""><p><b>Захвати поле.</b> Соседи тоже могут взорваться. Заряды за краем поля пропадают. Побеждает тот, у кого остались фишки, когда у остальных их нет.</p></div>
+  ${state?.game?.arena==='classic'?'':arenaInfo()}
   ${btn('close','Понятно','primary')}`)
 }
 let sound=localStorage.kaskadSound!=='off',audio
@@ -125,10 +142,11 @@ const defaultPlayers=['Лёд','Искра','Луч','Гроза']
 function person(i,bot=false){return {id:randomId(8),name:defaultPlayers[i],bot}}
 function localSetup(players=[person(0),person(1,true)]){
   screen(`<section class="panel"><h2>На одном экране</h2>
-    <p class="center">Нажми «Бот» или «Человек», чтобы выбрать, кто будет ходить этим цветом.</p>
+    ${arenaSwitch(arena)}
     <div class="stack">${players.map((p,i)=>playerRow(p,i,i===0?'Ты':'',i?`<button data-toggle="${i}" class="switch">${p.bot?'Бот':'Человек'}</button>`:'')).join('')}</div>
     <div class="actions">${players.length<4?'<button class="link" id="add">+ Игрок</button>':''}${players.length>2?'<button class="link" id="del">− Игрок</button>':''}</div>
     ${btn('start','Начать игру','primary')}</section>`,home)
+  bindArena()
   document.querySelectorAll('[data-toggle]').forEach(el=>el.onclick=()=>{
     const p=players[+el.dataset.toggle]
     p.bot=!p.bot;localSetup(players)
@@ -137,7 +155,7 @@ function localSetup(players=[person(0),person(1,true)]){
   set('#del',()=>localSetup(players.slice(0,-1)))
   set('#start',()=>{
     role='local';id=players[0].id
-    state={players,game:null,round:0}
+    state={players,arena,game:null,round:0}
     startGame()
   })
 }
@@ -158,7 +176,7 @@ function onlineForm(side,key=''){
     id=randomId(10)
     if(host){
       secret=randomId()
-      state={players:[{id,name}],game:null,round:0}
+      state={players:[{id,name}],arena,game:null,round:0}
       history.replaceState(null,'','#room='+secret)
     }
     persist()
@@ -174,7 +192,7 @@ function lobby(){
   screen(`<section class="panel">
     <h2>Комната</h2>
     <div class="stack">${btn('invite',icon('copy')+'Скопировать ссылку')}
-    <p class="center">Отправь ссылку друзьям в чат</p></div>
+    </div>${arenaSwitch(state.arena||'rift',host)}
     <div class="stack">
     <div class="row"><b class="truncate">Игроки</b><span>${list.length} / 4</span></div>
     ${list.map((p,i)=>playerRow(p,i,[p.id===id?'Это ты':'',i===0?'Ведущий':'',p.bot?'Бот':''].filter(Boolean).join(' · '),
@@ -183,6 +201,7 @@ function lobby(){
     ${host?btn('start','Начать игру','primary'):'<p class="center">Ждём, пока ведущий начнёт игру</p>'}
     <div id="connection"></div>
   </section>`)
+  bindArena()
   set('#invite',copyLink)
   if(host){
     set('#start',()=>{if(state.players.length>=2)startGame()})
@@ -324,7 +343,7 @@ window.addEventListener('hashchange',()=>location.reload())
 
 function startGame(){
   const n=state.players.length
-  state.game=newGame(n,state.round%n);state.round++
+  state.game=newGame(n,state.round%n,state.arena||'rift');state.round++
   publish();render()
 }
 function render(){
@@ -332,12 +351,14 @@ function render(){
   clearTimeout(botTimer)
   if(!state.game)return lobby()
   screen(`<div class="game">
-    <div class="field" id="field" aria-label="Игровое поле">${Array.from({length:area},(_,i)=>'<button data-tile="'+i+'" class="tile"></button>').join('')}</div>
+    <div class="field ${state.game.arena==='rift'?'rift':''}" id="field" aria-label="Игровое поле">${Array.from({length:area},(_,i)=>'<button data-tile="'+i+'" class="tile"></button>').join('')}</div>
     <section class="side"></section></div>`)
   $('#field').onclick=e=>{
     const tile=e.target.closest('.tile')
     if(!tile||busy||pending||state.game.winner!==-1)return
     const index=Number(tile.dataset.tile),{turn,tiles,move}=state.game
+    const kind=feature(state.game,index)
+    if(kind&&!tiles[index])return aboutArena()
     if(!myTurn())return toast(state.players[turn].bot?'Бот думает…':'Сейчас ход другого игрока')
     if(!tiles[index]||team(tiles[index])!==turn)return toast('Нажми на свою фишку')
     if(isHost())makeMove(index)
@@ -366,23 +387,34 @@ function sidebar(){
     <p>${done?esc(p.name)+' · Ходов '+move:'Ход '+(move+1)+(myTurn()&&!busy?' · Нажми на свою фишку':'')}</p></div>
     <div class="stack">${rows}</div>
     ${done?isHost()?btn('again','Ещё раз','primary')+(local?'':'<button class="link" id="room">В комнату</button>'):'<p class="center">Ждём решения ведущего</p>':''}
+    ${!done&&game.arena==='rift'?legend():''}
     ${local?'':'<div id="connection"></div>'}`
+  set('#info',aboutArena)
   set('#again',startGame)
   set('#room',()=>{state.game=null;publish();render()})
   connectionStatus()
 }
-function draw(tiles,hits=[],bursts=[],owner=-1){
+function draw(tiles,hits=[],bursts=[],owner=-1,snapshot=state.game,effects=[]){
   const turn=state.game.turn,active=!busy&&myTurn()&&state.game.winner===-1
   const cells=$('#field').children
   for(let i=0;i<tiles.length;i++){
     const el=cells[i],v=tiles[i],t=team(v),k=power(v)
-    el.className='tile'+(v?' owned':'')+(v&&active&&t===turn?' usable':'')+(k===3?' hot':'')+(hits.includes(i)?' recent':'')
+    const kind=feature(snapshot,i)
+    el.className='tile '+kind+(v?' owned':'')+(v&&active&&t===turn?' usable':'')+(k===3?' hot':'')+(hits.includes(i)?' recent':'')
     el.style.setProperty('--color',colors[bursts.includes(i)?owner:t])
-    el.setAttribute('aria-label',v?state.players[t].name+', заряд '+k:'Пустая клетка')
+    el.setAttribute('aria-label',(v?state.players[t].name+', заряд '+k:kind?'':'Пустая клетка')+(kind?' '+names[kind]:''))
+    el.title=kind?hints[kind]:''
     el.tabIndex=v&&t===turn?0:-1
-    const pic=v?'<img alt="" draggable="false" src="'+avatar(t)+'"><span class="pips">'+'<i></i>'.repeat(k)+'</span>':''
-    if(el.dataset.tileValue!==String(v)||el.childElementCount>(v?2:0)){
-      el.innerHTML=pic;el.dataset.tileValue=String(v)
+    const pic=v?'<img alt="" draggable="false" src="'+avatar(t)+'"><span class="pips">'+'<i></i>'.repeat(k)+'</span>':kind?symbol(kind):''
+    if(el.dataset.tileValue!==String(v)||el.dataset.kind!==kind||el.querySelector('.shard,.pickup')){
+      el.innerHTML=pic;el.dataset.tileValue=String(v);el.dataset.kind=kind
+    }
+    const effect=effects.find(e=>e.i===i)
+    if(effect){
+      const pop=document.createElement('span')
+      pop.className='pickup'
+      pop.innerHTML=symbol(effect.kind)
+      el.append(pop)
     }
     if(bursts.includes(i)){
       for(const [x,y] of [[0,1],[1,0],[0,-1],[-1,0]]){
@@ -411,11 +443,15 @@ async function animate(frames,owner){
     if(token!==anim)return
     if(document.hidden||reduced)break
     const f=frames[i]
-    draw(f.tiles,f.hits,f.bursts,owner)
+    draw(f.tiles,f.hits,f.bursts,owner,{...state.game,bonuses:f.bonuses},f.effects)
     beep(f.bursts.length?150+Math.min(i*45,480):590,.12)
-    await delay(Math.min(190,2300/frames.length))
+    await delay(Math.min(f.effects.length?350:190,3000/frames.length))
   }
-  if(token===anim)finish()
+  if(token===anim){
+    const events=[...new Set(frames.flatMap(f=>f.effects.map(e=>e.kind)))]
+    if(events.length&&!document.hidden)toast(events.map(k=>({bolt:'Молния · 3 заряда',star:'Звезда · Взрыв вокруг',portal:'Портал · Заряд передан'})[k]).join('  /  '),1350)
+    finish()
+  }
 }
 function finish(){
   busy=false
@@ -446,4 +482,3 @@ function init(){
   connect()
 }
 init()
-
