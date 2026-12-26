@@ -4,7 +4,9 @@ import {symbol} from './arena.js?v=rift1'
 
 // Forecast with the live rules on a copy. Nothing here commits a move.
 export function forecast(game,index){
-  const result=play(game,index)
+  if(!Number.isInteger(index)||!game.tiles[index]||game.winner!==-1)return null
+  const own=team(game.tiles[index])
+  const result=play({...game,turn:own},index)
   if(!result)return null
   const {frames,state}=result,marks=new Map()
   let chain=0
@@ -17,14 +19,13 @@ export function forecast(game,index){
       chain++
     }
   }
-  const own=game.turn
   const taken=game.tiles.filter((v,i)=>v&&team(v)!==own&&state.tiles[i]&&team(state.tiles[i])===own).length
   const before=score(game)[own],after=score(state)[own]
   const normal=!chain&&marks.size===1
   const title=chain>1?'Комбо ×'+chain:chain?'Взрыв':normal?'Заряд '+power(game.tiles[index])+' → '+power(state.tiles[index]):'Портал'
   const detail=state.winner===own?'Победный ход!':normal?(power(state.tiles[index])===3?'Следом взрыв':'Без взрыва'):
     'Клетки '+before+' → '+after+' · Захват '+taken
-  return {state,marks,title,detail,chain,taken}
+  return {state,marks,title,detail,chain,taken,owner:own}
 }
 let current=null,press=null,blocked=false
 function clear(){
@@ -32,6 +33,7 @@ function clear(){
   const {field}=current
   for(const el of field.querySelectorAll('.projected'))el.remove()
   field.classList.remove('looking')
+  document.querySelector('.preview-owner')?.classList.remove('preview-owner')
   document.querySelector('.forecast')?.remove()
   current=null
 }
@@ -46,13 +48,16 @@ export function stopPreview(){
 function project(field,tile,game){
   if(current&&current.tile===tile)return
   clear()
-  if(!tile||!game||!tile.classList.contains('usable'))return
+  if(!tile||!game||!tile.classList.contains('owned'))return
   const index=Number(tile.dataset.tile)
   const prediction=forecast(game,index)
   if(!prediction)return
   current={field,tile}
   field.classList.add('looking')
-  field.style.setProperty('--mine',colors[game.turn])
+  const owner=prediction.owner
+  field.style.setProperty('--mine',colors[owner])
+  const player=document.querySelectorAll('.side .player')[owner]
+  player?.classList.add('preview-owner')
   const {state,marks,title,detail}=prediction
   for(const [i,{wave,blasts}] of marks){
     const value=state.tiles[i],el=field.children[i]
@@ -75,6 +80,11 @@ function project(field,tile,game){
   label.className='forecast'
   label.setAttribute('role','status')
   label.innerHTML='<strong>'+title+'</strong><span>'+detail+'</span>'
+  const icon=document.createElement('img')
+  icon.src=avatar(owner)
+  icon.alt=player?.querySelector('.name b')?.textContent||''
+  label.querySelector('strong').prepend(icon)
+  label.style.setProperty('--owner',colors[owner])
   document.querySelector('.status').append(label)
 }
 function endHold(e){
@@ -95,7 +105,7 @@ export function enablePreview(field,readGame){
   field.addEventListener('pointerdown',e=>{
     if(!e.isPrimary||e.button!==0)return
     blocked=false
-    const tile=e.target.closest('.usable')
+    const tile=e.target.closest('.owned')
     if(!tile||e.pointerType==='mouse'||!readGame())return
     const hold={id:e.pointerId,x:e.clientX,y:e.clientY}
     press=hold
@@ -117,7 +127,7 @@ export function enablePreview(field,readGame){
   field.addEventListener('pointerup',endHold)
   field.addEventListener('pointercancel',endHold)
   field.addEventListener('lostpointercapture',endHold)
-  field.addEventListener('contextmenu',e=>{if(e.target.closest('.usable'))e.preventDefault()})
+  field.addEventListener('contextmenu',e=>{if(e.target.closest('.owned'))e.preventDefault()})
   field.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')blocked=false})
   field.addEventListener('click',e=>{
     clear()

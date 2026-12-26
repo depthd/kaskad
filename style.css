@@ -265,8 +265,8 @@ body:has(.game) #toast{top:18px;bottom:auto;font-size:14px;padding:8px 14px;max-
 .bang{width:85%;height:85%;background:radial-gradient(circle,#fffdd6 23%,#ffd237 26% 48%,#ff7b32 50%);clip-path:polygon(50% 0,61% 29%,92% 8%,70% 41%,100% 50%,72% 61%,90% 92%,60% 73%,50% 100%,40% 72%,8% 92%,28% 62%,0 50%,29% 42%,10% 8%,40% 29%)}
 #step{min-height:7em;color:#fffbef}
 /* Preview layers sit inside existing tiles and do not change their hit boxes. */
-.field .usable{touch-action:none;-webkit-touch-callout:none}
-.field .usable>*{pointer-events:none}
+.field .owned{touch-action:none;-webkit-touch-callout:none}
+.field .owned>*{pointer-events:none}
 .field.looking .tile:not(:has(.projected)){filter:brightness(.7)}
 .field.looking .tile:has(.projected)>:not(.projected){visibility:hidden}
 .field.looking .tile.portal:has(.projected):after{display:none}
@@ -295,3 +295,9 @@ body:has(.game) #toast{top:18px;bottom:auto;font-size:14px;padding:8px 14px;max-
 }
 @media(max-width:620px),(max-height:590px){.projected.origin{outline-offset:0}.wave{font-size:10px;box-shadow:0 0 0 1px #351935}}
 body:has(.looking) #toast{visibility:hidden}
+.field .owned:not(.usable){cursor:help}
+.forecast strong{display:flex;align-items:center;gap:6px;color:var(--owner);white-space:nowrap}
+.forecast strong img{height:1.15em;width:auto}
+.side .player.preview-owner{border-color:var(--color);box-shadow:inset 0 0 18px color-mix(in srgb,var(--color) 22%,transparent),0 0 0 2px var(--color)}
+.side:has(.preview-owner) .player.on:not(.preview-owner){border-color:#47366f;box-shadow:none}
+@media(max-width:375px){.forecast{gap:4px}.forecast strong{gap:3px;font-size:10px}.forecast span{font-size:10px}}

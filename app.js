@@ -1,4 +1,4 @@
-import {enablePreview,stopPreview} from './preview.js?v=look1'
+import {enablePreview,stopPreview} from './preview.js?v=look2'
 import {faces,labels,picker} from './emotes.js?v=smiles1'
 import {symbol,arenaInfo,arenaSwitch,legend,names,hints} from './arena.js?v=rift1'
 import {feature,N,area,team,power,newGame,score,play,botMove} from './game.js?v=rift1'
@@ -90,7 +90,7 @@ function help(){
   popup(`<h2>Как играть</h2>
   <div class="row rule"><img src="${avatar(0)}" alt=""><p><b>Ходи по своим.</b> Нажми на свою фишку, чтобы добавить одну точку. У стартовой фишки уже три.</p></div>
   <div class="row rule"><img src="${avatar(1)}" alt=""><p><b>Устрой каскад.</b> На четвёртой точке фишка взорвётся. Она добавит по точке соседям сверху, снизу, слева и справа и перекрасит их в твой цвет.</p></div>
-  <p><b>Прогноз хода.</b> Наведи мышь на свою фишку или удерживай её пальцем. Цифры показывают волны взрывов, полупрозрачные фишки — результат. Чтобы сделать ход, нажми один раз.</p>
+  <p><b>Прогноз хода.</b> Наведи мышь на любую фишку или удерживай её пальцем. Увидишь, что произойдёт, если её владелец сходит сейчас. Цифры показывают волны взрывов, полупрозрачные фишки — результат. Ходить можно только своими фишками в свою очередь.</p>
   ${btn('combo','Как сделать комбо?','primary')}
   <div class="row rule"><img src="${avatar(2)}" alt=""><p><b>Захвати поле.</b> Соседи тоже могут взорваться. Заряды за краем поля пропадают. Побеждает тот, у кого остались фишки, когда у остальных их нет.</p></div>
   ${state?.game?.arena==='classic'?'':arenaInfo()}
@@ -459,7 +459,7 @@ function render(){
   screen(`<div class="game">
     <div class="field ${state.game.arena==='rift'?'rift':''}" id="field" aria-label="Игровое поле">${Array.from({length:area},(_,i)=>'<button data-tile="'+i+'" class="tile"></button>').join('')}</div>
     <section class="side"></section></div>`)
-  enablePreview($('#field'),()=>!busy&&!pending&&state?.game&&myTurn()?state.game:null)
+  enablePreview($('#field'),()=>!busy&&!pending&&state?.game?.winner===-1?state.game:null)
   $('#field').onclick=e=>{
     const tile=e.target.closest('.tile')
     if(!tile||busy||pending||state.game.winner!==-1)return
@@ -513,7 +513,7 @@ function draw(tiles,hits=[],bursts=[],owner=-1,snapshot=state.game,effects=[]){
     el.style.setProperty('--color',colors[bursts.includes(i)?owner:t])
     el.setAttribute('aria-label',(v?state.players[t].name+', заряд '+k:kind?'':'Пустая клетка')+(kind?' '+names[kind]:''))
     el.title=kind&&!v?hints[kind]:''
-    el.tabIndex=v&&t===turn?0:-1
+    el.tabIndex=v&&state.game.winner===-1?0:-1
     const pic=v?'<img alt="" draggable="false" src="'+avatar(t)+'"><span class="pips">'+'<i></i>'.repeat(k)+'</span>':kind?symbol(kind):''
     if(el.dataset.tileValue!==String(v)||el.dataset.kind!==kind||el.querySelector('.shard,.pickup')){
       el.innerHTML=pic;el.dataset.tileValue=String(v);el.dataset.kind=kind
