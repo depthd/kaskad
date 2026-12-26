@@ -12,7 +12,7 @@ export function neighbours(i){
 }
 export function newGame(count, first=0){
   const tiles=Array(area).fill(0)
-  const starts=count===3?[3,36,40]:[8,40,12,36]
+  const starts=count===3?[10,36,40]:[8,40,12,36]
   for(let i=0;i<count;i++)tiles[starts[i]]=4*i+3
   return {tiles,count,turn:first,move:0,winner:-1}
 }
@@ -60,3 +60,4 @@ export function botMove(game){
   })
   return pick
 }
+
