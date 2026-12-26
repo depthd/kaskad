@@ -31,6 +31,7 @@ function toast(text,duration=2900){
 function popup(html){
   modal.innerHTML=html
   if(!modal.open)modal.showModal()
+  modal.scrollTop=0
   set('#close',()=>modal.close())
 }
 function aboutArena(){
@@ -48,13 +49,51 @@ function bindArena(){
     document.querySelectorAll('[data-arena]').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.arena===arena)))
   })
 }
+function comboDemo(){
+  // Step through an actual move using the same rules as the live board.
+  const g=newGame(2)
+  g.tiles.fill(0)
+  g.tiles[23]=3
+  g.tiles[24]=7
+  g.tiles[25]=7
+  const frames=[{tiles:g.tiles,bursts:[]},...play(g,23).frames]
+  const text=[
+    'Ты за голубых. У трёх фишек по три точки. Нажми на голубую, чтобы дать ей четвёртую.',
+    'Голубая взорвалась. По одному заряду летит вверх, вниз, влево и вправо.',
+    'Первая красная получила четвёртую точку и тут же взорвалась за тебя. Теперь заряд летит ко второй красной.',
+    'Вторая красная тоже взорвалась за тебя. Три взрыва за один ход!',
+    'Все фишки теперь твои. Последняя красная взорвалась и оставила пустую клетку. Для нового комбо ищи рядом фишки с тремя точками.'
+  ]
+  const buttons=['Взорвать голубую','Куда попадут заряды?','Следующий взрыв','Показать результат','Ещё раз']
+  popup('<h2>Как собрать комбо</h2><div id="sample"></div><p id="step" aria-live="polite"></p>'+btn('advance','','primary')+'<div class="actions"><button class="link" id="rulesBack">К правилам</button><button class="link" id="close">Закрыть</button></div>')
+  let page=0
+  function drawStep(){
+    const f=frames[page]
+    $('#sample').innerHTML=Array.from({length:15},(_,j)=>{
+      const i=15+Math.floor(j/5)*7+j%5,v=f.tiles[i]
+      const burst=f.bursts.includes(i)
+      const content=burst?'<span class="bang"></span>':v?'<img alt="" src="'+avatar(team(v))+'"><span class="pips">'+'<i></i>'.repeat(power(v))+'</span>':''
+      const tag=!page&&i===23?'button':'div'
+      return '<'+tag+' class="tile '+(v?'owned ':'')+(burst?'flare':'')+'" style="--color:'+colors[team(v)]+'">'+content+'</'+tag+'>'
+    }).join('')
+    $('#step').textContent=text[page]
+    $('#advance').textContent=buttons[page]
+    set('#sample button',next)
+  }
+  function next(){page=(page+1)%frames.length;drawStep()}
+  set('#advance',next)
+  set('#rulesBack',help)
+  drawStep()
+}
 function help(){
   popup(`<h2>Как играть</h2>
   <div class="row rule"><img src="${avatar(0)}" alt=""><p><b>Ходи по своим.</b> Нажми на свою фишку, чтобы добавить одну точку. У стартовой фишки уже три.</p></div>
   <div class="row rule"><img src="${avatar(1)}" alt=""><p><b>Устрой каскад.</b> На четвёртой точке фишка взорвётся. Она добавит по точке соседям сверху, снизу, слева и справа и перекрасит их в твой цвет.</p></div>
+  ${btn('combo','Как сделать комбо?','primary')}
   <div class="row rule"><img src="${avatar(2)}" alt=""><p><b>Захвати поле.</b> Соседи тоже могут взорваться. Заряды за краем поля пропадают. Побеждает тот, у кого остались фишки, когда у остальных их нет.</p></div>
   ${state?.game?.arena==='classic'?'':arenaInfo()}
   ${btn('close','Понятно','primary')}`)
+  set('#combo',comboDemo)
 }
 let sound=localStorage.kaskadSound!=='off',audio
 function beep(freq=420,length=.065){
@@ -130,10 +169,10 @@ function showMood(who,kind){
   const p=state.players.find(pl=>pl.id===who&&!pl.bot)
   if(!p)return false
   const now=Date.now(),prev=moods.get(who)
-  if(prev&&now-prev.start<650)return false
+  if(prev&&prev.round===state.round&&now-prev.start<650)return false
   clearTimeout(prev?.timer)
   const timer=setTimeout(()=>{moods.delete(who);paintMoods()},2800)
-  moods.set(who,{kind,start:now,timer})
+  moods.set(who,{kind,start:now,timer,round:state.round})
   paintMoods()
   $('#announce').textContent=p.name+' — '+labels[kind]
   return true
@@ -514,7 +553,9 @@ async function animate(frames,owner){
   }
   if(token===anim){
     const events=[...new Set(frames.flatMap(f=>f.effects.map(e=>e.kind)))]
-    if(events.length&&!document.hidden)toast(events.map(k=>({bolt:'Молния · 3 заряда',star:'Звезда · Взрыв вокруг',portal:'Портал · Заряд передан'})[k]).join('  /  '),1350)
+    const chain=frames.reduce((n,f)=>n+f.bursts.length,0)
+    if(chain>1&&!document.hidden)toast('Комбо ×'+chain+' за один ход!',1650)
+    else if(events.length&&!document.hidden)toast(events.map(k=>({bolt:'Молния · 3 заряда',star:'Звезда · Взрыв вокруг',portal:'Портал · Заряд передан'})[k]).join('  /  '),1350)
     finish()
   }
 }

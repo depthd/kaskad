@@ -258,3 +258,9 @@ body:has(.game) #toast{top:18px;bottom:auto;font-size:14px;padding:8px 14px;max-
 @media(max-width:620px),(max-height:590px){#smile span{display:none}#smile{width:39px;padding:0}#reactions:not([hidden]){top:calc(100% - 3px);right:3vw}}
 @media(max-width:365px){header{padding-inline:9px}.tools{gap:5px}.back{gap:5px;padding:0 7px}.square,#smile{width:35px}}
 @media(orientation:landscape) and (max-height:590px){#smile{width:34px}}
+#sample{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+#sample .tile{display:grid;place-items:center;aspect-ratio:1}
+#sample button{cursor:pointer;outline:2px solid #65f6ff}
+#sample .flare{background:#713e49}
+.bang{width:85%;height:85%;background:radial-gradient(circle,#fffdd6 23%,#ffd237 26% 48%,#ff7b32 50%);clip-path:polygon(50% 0,61% 29%,92% 8%,70% 41%,100% 50%,72% 61%,90% 92%,60% 73%,50% 100%,40% 72%,8% 92%,28% 62%,0 50%,29% 42%,10% 8%,40% 29%)}
+#step{min-height:7em;color:#fffbef}
