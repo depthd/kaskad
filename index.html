@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#181237">
+<meta name="referrer" content="no-referrer">
+<title>Каскад — игра с друзьями</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<div id="lands" aria-hidden="true"><canvas></canvas><canvas></canvas><canvas></canvas><canvas></canvas></div>
+<header><div id="nav"></div><div class="tools">
+<button id="help" class="square" title="Как играть" aria-label="Как играть">?</button>
+<button id="audio" class="square" title="Звук" aria-label="Звук"></button>
+<button id="full" class="square" title="На весь экран" aria-label="На весь экран"></button>
+</div></header>
+<main id="root"></main>
+<dialog id="modal" class="panel"></dialog>
+<div id="toast" role="status"></div>
+<noscript>Для игры включите JavaScript в браузере.</noscript>
+</body></html>
