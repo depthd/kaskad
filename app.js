@@ -1,3 +1,4 @@
+import {faces,labels,picker} from './emotes.js?v=smiles1'
 import {symbol,arenaInfo,arenaSwitch,legend,names,hints} from './arena.js?v=rift1'
 import {feature,N,area,team,power,newGame,score,play,botMove} from './game.js?v=rift1'
 import {randomId,roomChannel} from './relay.js'
@@ -98,13 +99,68 @@ const persist=()=>{
   if(role==='host')sessionStorage['host-'+secret]=JSON.stringify({id,state,seq})
   if(role==='guest')sessionStorage['guest-'+secret]=JSON.stringify({id,name})
 }
+// Reactions are temporary UI events. They never enter a save or a turn.
+const moods=new Map()
+const menu=$('#moods')
+menu.innerHTML=picker()
+function openMoods(on){
+  $('#reactions').hidden=!on
+  $('#smile').setAttribute('aria-expanded',String(on))
+}
+set('#smile',()=>openMoods($('#reactions').hidden))
+document.addEventListener('pointerdown',e=>{if(!menu.contains(e.target))openMoods(false)})
+document.addEventListener('keydown',e=>{
+  if(menu.hidden||modal.open||e.altKey||e.ctrlKey||e.metaKey||e.repeat)return
+  if(e.key==='Escape')openMoods(false)
+  if(/^[1-8]$/.test(e.key))sendMood(+e.key-1)
+})
+menu.querySelectorAll('[data-emo]').forEach(el=>el.onclick=()=>sendMood(+el.dataset.emo))
+function paintMoods(){
+  if(!state)return
+  document.querySelectorAll('.player img').forEach((img,i)=>{
+    const mood=moods.get(state.players[i]?.id)
+    const src=mood?faces[mood.kind]:avatar(i)
+    if(img.src!==src)img.src=src
+    img.classList.toggle('emoting',!!mood)
+    img.alt=mood?labels[mood.kind]:''
+  })
+}
+function showMood(who,kind){
+  if(!state||!Number.isInteger(kind)||kind<0||kind>=faces.length)return false
+  const p=state.players.find(pl=>pl.id===who&&!pl.bot)
+  if(!p)return false
+  const now=Date.now(),prev=moods.get(who)
+  if(prev&&now-prev.start<650)return false
+  clearTimeout(prev?.timer)
+  const timer=setTimeout(()=>{moods.delete(who);paintMoods()},2800)
+  moods.set(who,{kind,start:now,timer})
+  paintMoods()
+  $('#announce').textContent=p.name+' — '+labels[kind]
+  return true
+}
+function sendMood(kind){
+  openMoods(false)
+  if(!state)return
+  if(role!=='local'&&!connected)return toast('Ждём соединения…')
+  const g=state.game
+  let who=id
+  if(role==='local'){
+    const player=state.players[g.winner>=0?g.winner:g.turn]
+    if(!player.bot)who=player.id
+  }
+  if(showMood(who,kind))wire?.send({type:role==='guest'?'emote':'reaction',id,kind,round:state.round})
+}
 function screen(html,back=quit){
+  menu.hidden=!state
+  if(!state)openMoods(false)
   document.body.className=back?'':'home'
   nav.innerHTML=back?'<button class="back" id="back">'+icon('back')+(state?'Выйти':'Назад')+'</button>':''
   set('#back',back)
   root.innerHTML=html
 }
 function reset(){
+  for(const mood of moods.values())clearTimeout(mood.timer)
+  moods.clear()
   wire?.close();wire=null;clearTimeout(botTimer)
   role=secret=id=name='';connected=accepted=busy=false;state=null;pending=null;lastHost=seq=0;alive.clear();anim++
   modal.close()
@@ -201,6 +257,7 @@ function lobby(){
     ${host?btn('start','Начать игру','primary'):'<p class="center">Ждём, пока ведущий начнёт игру</p>'}
     <div id="connection"></div>
   </section>`)
+  paintMoods()
   bindArena()
   set('#invite',copyLink)
   if(host){
@@ -269,6 +326,13 @@ function sync(){
   }
 }
 function receive(m){
+  if(m.type==='emote'||m.type==='reaction'){
+    if(!state||m.round!==state.round||m.id===id)return
+    if(role==='host'&&m.type==='emote'&&showMood(m.id,m.kind))
+      wire.send({type:'reaction',id:m.id,kind:m.kind,round:state.round})
+    else if(role==='guest'&&m.type==='reaction')showMood(m.id,m.kind)
+    return
+  }
   if(role==='host'){
     if(typeof m.id!=='string'||!/^[a-f0-9]{20}$/.test(m.id)||m.id===id)return
     const list=state.players,i=list.findIndex(p=>p.id===m.id)
@@ -390,6 +454,7 @@ function sidebar(){
     ${!done&&game.arena==='rift'?legend():''}
     ${local?'':'<div id="connection"></div>'}`
   set('#info',aboutArena)
+  paintMoods()
   set('#again',startGame)
   set('#room',()=>{state.game=null;publish();render()})
   connectionStatus()

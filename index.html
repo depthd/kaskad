@@ -7,19 +7,21 @@
 <meta name="referrer" content="no-referrer">
 <title>Каскад — игра с друзьями</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=rift1">
-<script type="module" src="app.js?v=rift1"></script>
+<link rel="stylesheet" href="style.css?v=smiles1">
+<script type="module" src="app.js?v=smiles1"></script>
 </head>
 <body>
 <canvas id="sky" aria-hidden="true"></canvas>
 <div id="lands" aria-hidden="true"><canvas></canvas><canvas></canvas><canvas></canvas><canvas></canvas></div>
 <header><div id="nav"></div><div class="tools">
+<div id="moods" hidden></div>
 <button id="help" class="square" title="Как играть" aria-label="Как играть">?</button>
 <button id="audio" class="square" title="Звук" aria-label="Звук"></button>
 <button id="full" class="square" title="На весь экран" aria-label="На весь экран"></button>
 </div></header>
 <main id="root"></main>
 <dialog id="modal" class="panel"></dialog>
+<span id="announce" role="status"></span>
 <div id="toast" role="status"></div>
 <noscript>Для игры включите JavaScript в браузере.</noscript>
 </body></html>

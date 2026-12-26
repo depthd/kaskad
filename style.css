@@ -242,3 +242,19 @@ body:has(.game) #toast{top:18px;bottom:auto;font-size:14px;padding:8px 14px;max-
 @media(max-height:590px) and (orientation:landscape) and (min-width:650px){
   body:has(.game) #toast{display:block;top:8px;max-width:45%;font-size:11px}
 }
+#moods:not([hidden]){display:flex;pointer-events:auto}
+#smile{width:auto;padding:0 12px;color:#fff4d6;font:800 15px Body,Arial;background:#422664}
+#smile img{width:24px;height:24px}
+#smile[aria-expanded=true]{border-color:#ffda69}
+#reactions:not([hidden]){position:absolute;top:calc(100% - 8px);right:24px;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:10px;width:min(322px,94vw);background:#251843;border:2px solid #9777cd;border-radius:14px;box-shadow:0 4px 0 2px #100925,0 12px 32px #110c32a8}
+#reactions button{display:flex;flex-direction:column;gap:6px;padding:10px 0 6px;border-radius:8px;background:#38275d;font-size:12px}
+#reactions button:hover{background:#5b3e8b}
+#reactions button:hover img{transform:translateY(-3px)}
+#reactions img{width:36px;height:36px}
+.player:has(.emoting){opacity:1;background:linear-gradient(90deg,color-mix(in srgb,var(--color) 20%,#191335),#191335 85%)}
+.player img.emoting{object-fit:contain;filter:drop-shadow(0 1px 5px #ffbd4977);animation:cheer 2.8s ease-out both}
+@keyframes cheer{0%{transform:scale(.6)}10%{transform:scale(1.24) rotate(-8deg)}18%,85%{transform:scale(1.1)}29%,58%{transform:scale(1.2) rotate(9deg)}44%,73%{transform:scale(1.2) rotate(-9deg)}100%{transform:scale(.75)}}
+#announce{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:620px),(max-height:590px){#smile span{display:none}#smile{width:39px;padding:0}#reactions:not([hidden]){top:calc(100% - 3px);right:3vw}}
+@media(max-width:365px){header{padding-inline:9px}.tools{gap:5px}.back{gap:5px;padding:0 7px}.square,#smile{width:35px}}
+@media(orientation:landscape) and (max-height:590px){#smile{width:34px}}
